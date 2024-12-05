@@ -9,7 +9,6 @@ import { JwtStrategy } from './strategy/jwt.strategy';
 import { AuthController } from './authentication.controller';
 import { UserModule } from 'src/user/user.module';
 
-
 @Module({
   imports: [
     UserModule,

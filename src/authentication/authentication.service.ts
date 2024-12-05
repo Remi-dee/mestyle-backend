@@ -1,12 +1,11 @@
 // src/auth/auth.service.ts
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import { User, UserDocument } from 'src/user/schemas/user.schema';
 import { InjectModel } from '@nestjs/mongoose';
-
 
 @Injectable()
 export class AuthService {
@@ -36,5 +35,3 @@ export class AuthService {
     };
   }
 }
-
-
