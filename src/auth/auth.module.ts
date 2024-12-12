@@ -4,9 +4,9 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from 'src/user/schemas/user.schema';
-import { AuthService } from './authentication.service';
+import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategy/jwt.strategy';
-import { AuthController } from './authentication.controller';
+import { AuthController } from './auth.controller';
 import { UserModule } from 'src/user/user.module';
 
 @Module({
