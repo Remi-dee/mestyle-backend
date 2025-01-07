@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UserModule } from './user/user.module';
 import { ConfigModule } from '@nestjs/config';
+import { StyleModule } from './styleContent/styleContent.module';
 
 @Module({
   imports: [
@@ -17,6 +18,10 @@ import { ConfigModule } from '@nestjs/config';
     MongooseModule.forRoot(process.env.MONGODB_URI),
     UserModule,
     AuthModule,
+    MongooseModule.forRoot(
+      'mongodb+srv://<username>:<password>@cluster.mongodb.net/myDatabase',
+    ),
+    StyleModule,
   ],
 
   controllers: [AppController, UserController],
