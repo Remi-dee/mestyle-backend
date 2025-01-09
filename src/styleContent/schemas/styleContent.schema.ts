@@ -41,6 +41,9 @@ export class Style extends Document {
 
   @Prop({ required: false })
   altText: string;
+
+  @Prop({ required: false })
+  bodyShape: [];
 }
 
 export const StyleSchema = SchemaFactory.createForClass(Style);
