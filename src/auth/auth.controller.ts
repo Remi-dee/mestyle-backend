@@ -7,14 +7,16 @@ import {
   HttpStatus,
   UseGuards,
   Req,
+  Next,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { Response, Request } from 'express';
-import { JwtAuthGuard } from './guard/jwt-auth.guard'; // assuming you've created this guard
-import { User } from '../user/schemas/user.schema'; // assuming you have a User entity
+import { JwtAuthGuard } from './guard/jwt-auth.guard';
+import { User } from '../user/schemas/user.schema';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import ErrorHandler from 'src/utils/ErrorHandler';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -32,7 +34,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Register a new user with username, email, and password',
   })
-  @ApiBody({ type: User })
+  @ApiBody({ type: RegisterDto })
   @ApiResponse({
     status: 201,
     description: 'Successfully registered',
@@ -40,19 +42,39 @@ export class AuthController {
       example: {
         message: 'User registered successfully',
         status: 'success',
-        data: { accessToken: User },
+        data: {
+          user: {
+            user_name: 'JohnDoe',
+            email: 'johndoe@example.com',
+          },
+        },
       },
     },
   })
-  async register(@Body() registerDto: RegisterDto, @Res() res: Response) {
+  async register(
+    @Body() registerDto: RegisterDto,
+    @Res() res: Response,
+    @Next() next,
+  ) {
     console.log(registerDto);
-    const { user_name, email, password } = registerDto;
-    const user = await this.authService.register(user_name, email, password);
-    return res.status(HttpStatus.CREATED).json({
-      message: 'User registered successfully',
-      status: 'success',
-      data: user,
-    });
+    try {
+      const { user_name, email, password } = registerDto;
+      const user = await this.authService.register(user_name, email, password);
+
+      return res.status(201).json({
+        message: 'User registered successfully',
+        status: 'success',
+        data: { user },
+      });
+    } catch (error: any) {
+      if (error instanceof ErrorHandler) {
+        return res.status(HttpStatus.NOT_FOUND).json({
+          message: error.message,
+        });
+      } else {
+        return next(new ErrorHandler(error.message, 400));
+      }
+    }
   }
 
   /**
