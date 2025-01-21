@@ -99,11 +99,11 @@ export class AuthController {
   })
   async login(@Body() loginDto: LoginDto, @Res() res: Response) {
     const { email, password } = loginDto;
-    const { accessToken } = await this.authService.login(email, password, res);
+    const data = await this.authService.login(email, password, res);
     return res.json({
       message: 'Successfully logged in',
       status: 'success',
-      data: { accessToken },
+      data,
     });
   }
 

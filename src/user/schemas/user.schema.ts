@@ -13,7 +13,14 @@ export class User extends Document {
   @Prop({ required: true })
   password: string;
 
-  // You can add other properties as needed
+  @Prop({ default: '' })
+  profileImage: string;
+
+  @Prop({ default: '' })
+  bio: string;
+
+  @Prop({ type: [{ type: String }] })
+  createdStyles: string[]; // Array of style IDs or image URLs
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

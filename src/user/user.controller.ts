@@ -6,10 +6,14 @@ import {
   Patch,
   Param,
   Delete,
+  UseGuards,
+  Req,
+  NotFoundException,
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { JwtAuthGuard } from 'src/auth/guard/jwt-auth.guard';
 
 @Controller('user')
 export class UserController {
@@ -39,4 +43,29 @@ export class UserController {
   // remove(@Param('id') id: string) {
   //   return this.userService.remove(+id);
   // }
+  @Get('profile')
+  @UseGuards(JwtAuthGuard)
+  getCurrentUserProfile(@Req() req: Request) {
+    return { user: req['user'] };
+  }
+
+  // @Get(':id')
+  // async getUserProfile(@Param('id') userId: string) {
+  //   return this.userService.getUserProfile(userId);
+  // }
+
+  @Get(':id')
+  async getUserById(@Param('id') userId: string) {
+    const user = await this.userService.getUserProfile(userId);
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return { user: this.filterPublicData(user) };
+  }
+
+  private filterPublicData(user: any) {
+    // Return only public profile information
+    const { email, user_name } = user;
+    return { user_name, email };
+  }
 }

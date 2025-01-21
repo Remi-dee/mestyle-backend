@@ -42,6 +42,14 @@ export class UserService {
     return newUser.save();
   }
 
+  async getUserProfile(userId: string): Promise<User> {
+    const user = await this.userModel.findById(userId).exec();
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return user;
+  }
+
   /**
    * Find a user by email
    * @param email User's email

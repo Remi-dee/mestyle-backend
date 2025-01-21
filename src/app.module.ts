@@ -8,6 +8,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { UserModule } from './user/user.module';
 import { ConfigModule } from '@nestjs/config';
 import { StyleModule } from './styleContent/styleContent.module';
+import { JwtAuthGuard } from './auth/guard/jwt-auth.guard';
+import { JwtModule, JwtService } from '@nestjs/jwt';
 
 @Module({
   imports: [
@@ -18,10 +20,11 @@ import { StyleModule } from './styleContent/styleContent.module';
     MongooseModule.forRoot(process.env.MONGODB_URI),
     UserModule,
     AuthModule,
-    MongooseModule.forRoot(
-      'mongodb+srv://<username>:<password>@cluster.mongodb.net/myDatabase',
-    ),
     StyleModule,
+    JwtModule.register({
+      secret: process.env.JWT_SECRET || 'your_jwt_secret_key', // Use environment variable
+      signOptions: { expiresIn: '60m' }, // Token expiry
+    }),
   ],
 
   controllers: [AppController, UserController],

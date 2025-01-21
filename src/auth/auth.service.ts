@@ -44,7 +44,7 @@ export class AuthService {
     email: string,
     password: string,
     res: Response,
-  ): Promise<{ accessToken: string }> {
+  ): Promise<{ user: any; accessToken: string }> {
     const user = await this.userService.findByEmail(email);
     console.log('here is user', password);
     if (!user || !(await bcrypt.compare(password, user.password))) {
@@ -58,7 +58,11 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const accessToken = this.generateAccessToken(user._id.toString());
+    const accessToken = this.generateAccessToken(
+      user._id.toString(),
+      user.email,
+      user.user_name, // Assuming `user_name` exists in your schema
+    );
     const refreshToken = this.generateRefreshToken(user._id.toString());
 
     // Store refresh token in a secure, httpOnly cookie
@@ -69,7 +73,7 @@ export class AuthService {
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
 
-    return { accessToken };
+    return { user, accessToken };
   }
 
   /**
@@ -91,7 +95,7 @@ export class AuthService {
    */
   async refreshAccessToken(
     refreshToken: string,
-  ): Promise<{ accessToken: string }> {
+  ): Promise<{ user: any; accessToken: string }> {
     if (!refreshToken)
       throw new UnauthorizedException('Refresh token is missing');
 
@@ -99,8 +103,21 @@ export class AuthService {
       const { sub: userId } = this.jwtService.verify(refreshToken, {
         secret: process.env.JWT_REFRESH_SECRET,
       });
-      const accessToken = this.generateAccessToken(userId);
-      return { accessToken };
+
+      // Fetch user details from the database
+      const user = await this.userModel.findById(userId).exec();
+      if (!user) {
+        throw new UnauthorizedException('User not found');
+      }
+
+      // Generate a new access token with user details
+      const accessToken = this.generateAccessToken(
+        user._id.toString(),
+        user.email,
+        user.user_name, // Assuming this is the username field in your schema
+      );
+
+      return { accessToken, user };
     } catch (err) {
       throw new UnauthorizedException('Invalid or expired refresh token');
       console.log(err);
@@ -111,9 +128,13 @@ export class AuthService {
    * Generates an access token for the user.
    * @param userId ID of the authenticated user
    */
-  private generateAccessToken(userId: string): string {
+  private generateAccessToken(
+    userId: string,
+    email: string,
+    username: string,
+  ): string {
     return this.jwtService.sign(
-      { sub: userId },
+      { sub: userId, email, username },
       {
         secret: process.env.JWT_ACCESS_SECRET,
         expiresIn: '15m',
