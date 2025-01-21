@@ -131,10 +131,10 @@ export class AuthService {
   private generateAccessToken(
     userId: string,
     email: string,
-    username: string,
+    user_name: string,
   ): string {
     return this.jwtService.sign(
-      { sub: userId, email, username },
+      { sub: userId, email, user_name },
       {
         secret: process.env.JWT_ACCESS_SECRET,
         expiresIn: '15m',
