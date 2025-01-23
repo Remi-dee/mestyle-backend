@@ -8,15 +8,17 @@ import {
   UseGuards,
   Req,
   Next,
+  Get,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { Response, Request } from 'express';
-import { JwtAuthGuard } from './guard/jwt-auth.guard';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { User } from '../user/schemas/user.schema';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import ErrorHandler from 'src/utils/ErrorHandler';
+import { GoogleAuthGuard } from './guards/google-auth/google-auth.guard';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -183,5 +185,16 @@ export class AuthController {
       status: 'success',
       user: req.user,
     };
+  }
+
+  @UseGuards(GoogleAuthGuard)
+  @Get('google/login')
+  googleLogin() {}
+
+  @UseGuards(GoogleAuthGuard)
+  @Get('google/callback')
+  async googleAuthCallback(@Req() req, @Res() res: Response) {
+    const user = req.user;
+    return await this.authService.googleAuthCallback(user, res);
   }
 }

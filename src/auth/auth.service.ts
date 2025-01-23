@@ -155,4 +155,45 @@ export class AuthService {
       },
     );
   }
+
+  async validateGoogleUser(userInfo: { email: string; avatarUrl: string }) {
+    const { email, avatarUrl } = userInfo;
+
+    // Check if user exists
+    let user = await this.userModel.findOne({ email }).exec();
+
+    if (!user) {
+      // Create a new user if not found
+      user = await this.userModel.create({
+        email,
+        profileImage: avatarUrl,
+        user_name: email.split('@')[0], // Derive username from email
+        password: null, // Google users don't have a password
+      });
+    }
+    console.log(user);
+    return user;
+  }
+
+  async googleAuthCallback(user, res: Response) {
+    console.log('Google Profile:', user);
+    // Generate JWT access token for the authenticated user
+    const accessToken = this.generateAccessToken(
+      user.id,
+      user.email,
+      user.displayName,
+    );
+
+    // Set refresh token in cookies
+    const refreshToken = this.generateRefreshToken(user.id);
+    console.log('token is', refreshToken);
+    res.cookie('refresh_token', refreshToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    return { user, accessToken };
+  }
 }
