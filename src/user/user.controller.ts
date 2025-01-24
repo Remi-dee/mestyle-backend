@@ -45,8 +45,13 @@ export class UserController {
   // }
   @Get('profile')
   @UseGuards(JwtAuthGuard)
-  getCurrentUserProfile(@Req() req: Request) {
-    return { user: req['user'] };
+  async getCurrentUserProfile(@Req() req: Request) {
+    console.log('our user is', req['user']);
+    const userId = req['user'].sub;
+    console.log('our user is', req['user'], userId);
+    const user = await this.userService.getUserProfile(userId);
+    console.log(user);
+    return user;
   }
 
   // @Get(':id')

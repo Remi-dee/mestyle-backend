@@ -195,6 +195,10 @@ export class AuthController {
   @Get('google/callback')
   async googleAuthCallback(@Req() req, @Res() res: Response) {
     const user = req.user;
-    return await this.authService.googleAuthCallback(user, res);
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+
+    const accessToken = await this.authService.googleAuthCallback(user, res);
+    const redirectUrl = `${frontendUrl}/?view=signin&token=${accessToken}`;
+    res.redirect(redirectUrl);
   }
 }
