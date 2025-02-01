@@ -44,6 +44,12 @@ export class Style extends Document {
 
   @Prop({ required: false })
   bodyShape: [];
+
+  @Prop({ required: true })
+  ownerImage: string;
+
+  @Prop({ required: true })
+  ownerName: string;
 }
 
 export const StyleSchema = SchemaFactory.createForClass(Style);

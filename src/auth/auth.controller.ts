@@ -46,7 +46,7 @@ export class AuthController {
         status: 'success',
         data: {
           user: {
-            user_name: 'JohnDoe',
+            userName: 'JohnDoe',
             email: 'johndoe@example.com',
           },
         },
@@ -60,8 +60,8 @@ export class AuthController {
   ) {
     console.log(registerDto);
     try {
-      const { user_name, email, password } = registerDto;
-      const user = await this.authService.register(user_name, email, password);
+      const { userName, email, password } = registerDto;
+      const user = await this.authService.register(userName, email, password);
 
       return res.status(201).json({
         message: 'User registered successfully',

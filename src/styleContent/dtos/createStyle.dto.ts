@@ -119,4 +119,17 @@ export class CreateStyleDto {
   @IsArray()
   @IsOptional()
   readonly bodyShape?: string[];
+
+  @ApiProperty({
+    description: "The URL of the owner's image representing the style",
+    example: 'https://example.com/images/summer-fashion.jpg',
+  })
+  ownerImage: string;
+
+  @ApiProperty({
+    description: 'The username of the owner representing the style',
+    example: 'Fashion Killer',
+  })
+  @IsString()
+  ownerName: string;
 }
