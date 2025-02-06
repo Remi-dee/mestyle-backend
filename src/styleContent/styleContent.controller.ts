@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   InternalServerErrorException,
+  Param,
   Post,
   Query,
 } from '@nestjs/common';
@@ -77,6 +78,16 @@ export class StyleController {
       console.log('Error creating style:', error);
       console.error('Error creating style:', error);
       throw new InternalServerErrorException('Failed to create style');
+    }
+  }
+
+  @Get('detail/:id')
+  async getStyleById(@Param('id') id: string) {
+    try {
+      return await this.styleService.getStyleById(id);
+    } catch (error) {
+      console.error('Error in getStyleById:', error);
+      throw new InternalServerErrorException('Failed to fetch style by id');
     }
   }
 }

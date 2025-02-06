@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Style } from './schemas/styleContent.schema';
@@ -28,6 +28,19 @@ export class StyleService {
       console.log('Error creating style:', error);
       console.error('Error creating style:', error);
       throw new InternalServerErrorException('Failed to create style');
+    }
+  }
+
+  async getStyleById(id: string): Promise<Style> {
+    try {
+      const style = await this.styleModel.findById(id).exec();
+      if (!style) {
+        throw new NotFoundException('Style not found');
+      }
+      return style;
+    } catch (error) {
+      console.error('Error fetching style by id:', error);
+      throw new InternalServerErrorException('Failed to fetch style');
     }
   }
 }
