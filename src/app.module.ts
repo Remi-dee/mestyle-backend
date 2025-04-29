@@ -8,8 +8,9 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { UserModule } from './user/user.module';
 import { ConfigModule } from '@nestjs/config';
 import { StyleModule } from './styleContent/styleContent.module';
-import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
-import { JwtModule, JwtService } from '@nestjs/jwt';
+
+import { JwtModule } from '@nestjs/jwt';
+import { PersonasModule } from './personas/personas.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
     UserModule,
     AuthModule,
     StyleModule,
+    PersonasModule,
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'your_jwt_secret_key', // Use environment variable
       signOptions: { expiresIn: '60m' }, // Token expiry
