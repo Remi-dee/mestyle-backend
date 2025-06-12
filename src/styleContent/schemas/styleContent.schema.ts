@@ -1,55 +1,89 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Types } from 'mongoose';
+import { Persona } from 'src/personas/schemas/persona.schema';
+import { User } from 'src/user/schemas/user.schema';
 
 @Schema({ timestamps: true })
 export class Style extends Document {
   @Prop({ required: true })
-  imageUrl: string;
+  title: string;
 
   @Prop({ required: true })
   description: string;
 
-  @Prop({ required: false })
-  posterIcon: string;
+  @Prop({
+    required: false,
+    ref: 'Persona',
+    type: Types.ObjectId,
+  })
+  persona: Persona;
 
   @Prop({ required: false })
-  posterName: string;
+  occasions: string[];
 
   @Prop({ required: false })
-  ageGroup: [];
+  season: string;
 
   @Prop({ required: false })
-  colorPreference: [];
+  categories: string[];
 
   @Prop({ required: false })
-  displayName: string;
+  tags: string[];
 
   @Prop({ required: false })
-  gender: [];
+  priceRange: string;
 
-  @Prop({ required: false })
-  heightGroup: [];
+  @Prop({ required: true })
+  coverImage: string;
 
-  @Prop({ required: false })
-  skinTone: [];
+  @Prop({ type: [String] })
+  additionalImages: string[];
 
-  @Prop({ required: false })
-  uploadTitle: string;
+  @Prop({
+    type: {
+      coverImage: {
+        publicId: String,
+        width: Number,
+        height: Number,
+        format: String,
+        bytes: Number,
+      },
+      additionalImages: [
+        {
+          publicId: String,
+          width: Number,
+          height: Number,
+          format: String,
+          bytes: Number,
+        },
+      ],
+    },
+  })
+  imageMetadata: {
+    coverImage: {
+      publicId: string;
+      width: number;
+      height: number;
+      format: string;
+      bytes: number;
+    };
+    additionalImages: Array<{
+      publicId: string;
+      width: number;
+      height: number;
+      format: string;
+      bytes: number;
+    }>;
+  };
 
-  @Prop({ required: false })
-  occassion: string;
+  @Prop({ required: true, ref: 'User', type: Types.ObjectId })
+  owner: User;
 
   @Prop({ required: false })
   altText: string;
 
   @Prop({ required: false })
-  bodyShape: [];
-
-  @Prop({ required: true })
-  ownerImage: string;
-
-  @Prop({ required: true })
-  ownerName: string;
+  createdAt: string;
 }
 
 export const StyleSchema = SchemaFactory.createForClass(Style);

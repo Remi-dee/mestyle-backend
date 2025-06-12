@@ -1,135 +1,47 @@
+import { IsString, IsOptional } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsArray } from 'class-validator';
 
 export class CreateStyleDto {
-  @ApiProperty({
-    description: 'A brief description of the content',
-    example: 'A collection of trending summer outfits.',
-  })
+  @ApiProperty({ description: 'Title of the style' })
   @IsString()
-  readonly description: string;
+  title: string;
 
-  @ApiProperty({
-    description: 'The URL of the image representing the style',
-    example: 'https://example.com/images/summer-fashion.jpg',
-  })
-  @IsString()
-  readonly imageUrl: string;
-
-  @ApiPropertyOptional({
-    description: 'An array of tags associated with the style',
-    example: ['summer', 'fashion', 'trends'],
-  })
-  @IsArray()
-  @IsOptional()
-  readonly tags?: string[];
-
-  @ApiPropertyOptional({
-    description: 'The icon of the poster',
-    example: 'https://example.com/icons/poster-icon.png',
-  })
+  @ApiPropertyOptional({ description: 'Description of the style' })
   @IsString()
   @IsOptional()
-  readonly posterIcon?: string;
+  description?: string;
 
-  @ApiPropertyOptional({
-    description: 'The name of the poster',
-    example: 'John Doe',
-  })
+  @ApiPropertyOptional({ description: 'Alt text for accessibility' })
   @IsString()
   @IsOptional()
-  readonly posterName?: string;
+  altText?: string;
 
-  @ApiPropertyOptional({
-    description: 'The age group associated with the style',
-    example: ['teen', 'adult'],
-  })
-  @IsArray()
+  @ApiPropertyOptional({ description: 'Season of the style' })
+  @IsString()
+  season: string;
+
+  @ApiPropertyOptional({ description: 'Occasions for the style', type: [String] })
   @IsOptional()
-  readonly ageGroup?: string[];
+  @IsString({ each: true })
+  occasions: string[];
 
-  @ApiPropertyOptional({
-    description: 'The color preferences for the style',
-    example: ['red', 'blue', 'green'],
-  })
-  @IsArray()
+  @ApiPropertyOptional({ description: 'Categories of the style', type: [String] })
   @IsOptional()
-  readonly colorPreference?: string[];
+  @IsString({ each: true })
+  categories: string[];
 
-  @ApiPropertyOptional({
-    description: 'The display name for the style',
-    example: 'Trendy Summer Wear',
-  })
+  @ApiPropertyOptional({ description: 'Tags for the style', type: [String] })
+  @IsOptional()
+  @IsString({ each: true })
+  tags?: string[];
+
+  @ApiPropertyOptional({ description: 'Price range of the style' })
   @IsString()
   @IsOptional()
-  readonly displayName?: string;
+  priceRange: string;
 
-  @ApiPropertyOptional({
-    description: 'The gender group associated with the style',
-    example: ['male', 'female'],
-  })
-  @IsArray()
+  @ApiPropertyOptional({ description: 'Additional images URLs', type: [String] })
+  @IsString({ each: true })
   @IsOptional()
-  readonly gender?: string[];
-
-  @ApiPropertyOptional({
-    description: 'The height group associated with the style',
-    example: ['short', 'average', 'tall'],
-  })
-  @IsArray()
-  @IsOptional()
-  readonly heightGroup?: string[];
-
-  @ApiPropertyOptional({
-    description: 'The skin tone group associated with the style',
-    example: ['fair', 'medium', 'dark'],
-  })
-  @IsArray()
-  @IsOptional()
-  readonly skinTone?: string[];
-
-  @ApiPropertyOptional({
-    description: 'The title for the uploaded style content',
-    example: 'Cool Summer Look',
-  })
-  @IsString()
-  @IsOptional()
-  readonly uploadTitle?: string;
-
-  @ApiPropertyOptional({
-    description: 'The occasion for which the style is suitable',
-    example: 'Wedding',
-  })
-  @IsString()
-  @IsOptional()
-  readonly occassion?: string;
-
-  @ApiPropertyOptional({
-    description: 'The alternative text for the image',
-    example: 'A trendy summer outfit',
-  })
-  @IsString()
-  @IsOptional()
-  readonly altText?: string;
-
-  @ApiPropertyOptional({
-    description: 'The body shapes for which the style is suitable',
-    example: ['slim', 'curvy'],
-  })
-  @IsArray()
-  @IsOptional()
-  readonly bodyShape?: string[];
-
-  @ApiProperty({
-    description: "The URL of the owner's image representing the style",
-    example: 'https://example.com/images/summer-fashion.jpg',
-  })
-  ownerImage: string;
-
-  @ApiProperty({
-    description: 'The username of the owner representing the style',
-    example: 'Fashion Killer',
-  })
-  @IsString()
-  ownerName: string;
+  additionalImages?: string[];
 }

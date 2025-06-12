@@ -6,10 +6,23 @@ import {
   Param,
   Post,
   Query,
+  Req,
+  UseInterceptors,
+  UploadedFiles,
+  Delete,
+  UseGuards,
 } from '@nestjs/common';
 import { StyleService } from './styleContent.services';
 import { CreateStyleDto } from './dtos/createStyle.dto';
-import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiBody,
+  ApiOperation,
+  ApiResponse,
+  ApiConsumes,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { FilesInterceptor } from '@nestjs/platform-express';
 
 @Controller('styles')
 export class StyleController {
@@ -18,64 +31,48 @@ export class StyleController {
   @Get('random')
   async getRandomStyles(@Query('limit') limit: string) {
     try {
-      const max = parseInt(limit, 10) || 10; // Default to 10 if limit is not provided
+      const max = parseInt(limit, 10) || 10;
       return await this.styleService.getRandomStyles(max);
     } catch (error) {
-      console.log('Error fetching random styles:', error);
       console.error('Error fetching random styles:', error);
       throw new InternalServerErrorException('Failed to fetch random styles');
     }
   }
 
   @Post('create')
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Create a new style entry' })
-  @ApiBody({ type: CreateStyleDto })
-  @ApiResponse({
-    status: 201,
-    description: 'The style entry has been created successfully.',
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
     schema: {
-      example: {
-        status: 'success',
-        message: 'Style created successfully',
-        data: {
-          id: '63f2e29c9e7b8e1c3c9a64e2',
-          title: 'Summer Fashion Trends',
-          description: 'A collection of trending summer outfits.',
-          imageUrl: 'https://example.com/images/summer-fashion.jpg',
-          tags: ['summer', 'fashion', 'trends'],
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        description: { type: 'string' },
+        altText: { type: 'string' },
+        season: { type: 'string' },
+        occasions: { type: 'array', items: { type: 'string' } },
+        categories: { type: 'array', items: { type: 'string' } },
+        tags: { type: 'array', items: { type: 'string' } },
+        priceRange: { type: 'string' },
+        files: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
         },
       },
     },
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request',
-    schema: {
-      example: {
-        status: 'error',
-        message: 'Validation failed',
-        errors: {
-          title: 'Title must be a string',
-          imageUrl: 'Image URL must be a string',
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 500,
-    description: 'Internal Server Error',
-    schema: {
-      example: {
-        status: 'error',
-        message: 'An unexpected error occurred.',
-      },
-    },
-  })
-  async createStyle(@Body() createStyleDto: CreateStyleDto) {
+  @UseInterceptors(FilesInterceptor('files', 10))
+  async createStyle(
+    @Body() createStyleDto: CreateStyleDto,
+    @Req() req: Request,
+    @UploadedFiles() files: Express.Multer.File[],
+  ) {
     try {
-      return await this.styleService.createStyle(createStyleDto);
+      console.log("req.user", req.user)
+      const userId = (req.user as any).sub;
+      return await this.styleService.createStyle(createStyleDto, userId, files);
     } catch (error) {
-      console.log('Error creating style:', error);
       console.error('Error creating style:', error);
       throw new InternalServerErrorException('Failed to create style');
     }
@@ -88,6 +85,18 @@ export class StyleController {
     } catch (error) {
       console.error('Error in getStyleById:', error);
       throw new InternalServerErrorException('Failed to fetch style by id');
+    }
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete a style entry' })
+  async deleteStyle(@Param('id') id: string) {
+    try {
+      await this.styleService.deleteStyle(id);
+      return { message: 'Style deleted successfully' };
+    } catch (error) {
+      console.error('Error deleting style:', error);
+      throw new InternalServerErrorException('Failed to delete style');
     }
   }
 }
