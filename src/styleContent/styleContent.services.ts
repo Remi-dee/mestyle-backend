@@ -18,9 +18,59 @@ export class StyleService {
 
   async getRandomStyles(limit: number): Promise<Style[]> {
     try {
-      return await this.styleModel
-        .aggregate([{ $sample: { size: limit } }])
+      const result = await this.styleModel
+        .aggregate([
+          { $sample: { size: limit } },
+          {
+            $lookup: {
+              from: 'users',
+              let: { ownerId: { $toObjectId: '$owner' } },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: { $eq: ['$_id', '$$ownerId'] },
+                  },
+                },
+              ],
+              as: 'owner',
+            },
+          },
+          {
+            $unwind: {
+              path: '$owner',
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          {
+            $project: {
+              _id: 1,
+              title: 1,
+              description: 1,
+              altText: 1,
+              coverImage: 1,
+              additionalImages: 1,
+              occasions: 1,
+              season: 1,
+              categories: 1,
+              tags: 1,
+              priceRange: 1,
+              createdAt: 1,
+              updatedAt: 1,
+              imageMetadata: 1,
+              owner: {
+                _id: '$owner._id',
+                name: '$owner.name',
+                username: '$owner.username',
+                profileImage: '$owner.profileImage',
+                email: '$owner.email',
+              },
+            },
+          },
+        ])
         .exec();
+
+      console.log('Aggregation result:', JSON.stringify(result, null, 2));
+      return result;
     } catch (error) {
       console.error('Error fetching random styles:', error);
       throw new InternalServerErrorException('Failed to fetch random styles');
@@ -79,7 +129,10 @@ export class StyleService {
 
   async getStyleById(id: string): Promise<Style> {
     try {
-      const style = await this.styleModel.findById(id).exec();
+      const style = await this.styleModel
+        .findById(id)
+        .populate('owner', 'name username profileImage')
+        .exec();
       if (!style) {
         throw new NotFoundException('Style not found');
       }

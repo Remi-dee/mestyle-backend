@@ -18,7 +18,7 @@ export class UserService {
    * @returns The created user
    */
   async createUser(
-    userName: string,
+    username: string,
     email: string,
     password: string,
   ): Promise<User> {
@@ -33,7 +33,7 @@ export class UserService {
 
     // Create a new user instance
     const newUser = new this.userModel({
-      userName,
+      username,
       email,
       password: hashedPassword,
     });

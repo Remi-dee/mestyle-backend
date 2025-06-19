@@ -68,7 +68,7 @@ export class UserController {
 
   private filterPublicData(user: any) {
     // Return only public profile information
-    const { email, userName } = user;
-    return { userName, email };
+    const { email, username } = user;
+    return { username, email };
   }
 }

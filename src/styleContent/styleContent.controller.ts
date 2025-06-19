@@ -14,12 +14,7 @@ import {
 } from '@nestjs/common';
 import { StyleService } from './styleContent.services';
 import { CreateStyleDto } from './dtos/createStyle.dto';
-import {
-  ApiBody,
-  ApiOperation,
-  ApiResponse,
-  ApiConsumes,
-} from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiConsumes } from '@nestjs/swagger';
 import { Request } from 'express';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { FilesInterceptor } from '@nestjs/platform-express';
@@ -69,7 +64,6 @@ export class StyleController {
     @UploadedFiles() files: Express.Multer.File[],
   ) {
     try {
-      console.log("req.user", req.user)
       const userId = (req.user as any).sub;
       return await this.styleService.createStyle(createStyleDto, userId, files);
     } catch (error) {

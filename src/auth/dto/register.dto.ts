@@ -8,7 +8,7 @@ export class RegisterDto {
   })
   @IsString()
   @MinLength(3)
-  userName: string;
+  username: string;
 
   @ApiProperty({
     description: 'The email of the user',

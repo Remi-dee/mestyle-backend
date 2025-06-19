@@ -21,13 +21,13 @@ export class AuthService {
    * @param password User's password
    */
   async register(
-    userName: string,
+    username: string,
     email: string,
     password: string,
   ): Promise<any> {
     console.log('password hash', password);
     const newUser = await this.userService.createUser(
-      userName,
+      username,
       email,
       password,
     );
@@ -61,7 +61,7 @@ export class AuthService {
     const accessToken = this.generateAccessToken(
       user._id.toString(),
       user.email,
-      user.userName, // Assuming `userName` exists in your schema
+      user.username, // Assuming `username` exists in your schema
     );
     const refreshToken = this.generateRefreshToken(user._id.toString());
 
@@ -114,7 +114,7 @@ export class AuthService {
       const accessToken = this.generateAccessToken(
         user._id.toString(),
         user.email,
-        user.userName, // Assuming this is the username field in your schema
+        user.username, // Assuming this is the username field in your schema
       );
 
       return { accessToken, user };
@@ -131,10 +131,10 @@ export class AuthService {
   private generateAccessToken(
     userId: string,
     email: string,
-    userName: string,
+    username: string,
   ): string {
     return this.jwtService.sign(
-      { sub: userId, email, userName },
+      { sub: userId, email, username },
       {
         secret: process.env.JWT_ACCESS_SECRET,
         expiresIn: '15m',
@@ -167,7 +167,7 @@ export class AuthService {
       user = await this.userModel.create({
         email,
         profileImage: avatarUrl,
-        userName: email.split('@')[0], // Derive username from email
+        username: email.split('@')[0], // Derive username from email
         password: null, // Google users don't have a password
       });
     }
