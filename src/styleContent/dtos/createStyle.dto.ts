@@ -35,6 +35,21 @@ export class CreateStyleDto {
   @IsString({ each: true })
   tags?: string[];
 
+  @ApiPropertyOptional({ description: 'Colours featured in the look', type: [String] })
+  @IsOptional()
+  @IsString({ each: true })
+  colors?: string[];
+
+  @ApiPropertyOptional({ description: 'Body shapes this look flatters', type: [String] })
+  @IsOptional()
+  @IsString({ each: true })
+  flatteringBodyShapes?: string[];
+
+  @ApiPropertyOptional({ description: 'Skin tones this look complements', type: [String] })
+  @IsOptional()
+  @IsString({ each: true })
+  suitableSkinTones?: string[];
+
   @ApiPropertyOptional({ description: 'Price range of the style' })
   @IsString()
   @IsOptional()

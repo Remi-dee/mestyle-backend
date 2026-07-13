@@ -34,6 +34,29 @@ export class StyleController {
     }
   }
 
+  @Get('feed')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'Persona-matched feed of looks for the current user',
+  })
+  async getFeed(
+    @Req() req: Request,
+    @Query('limit') limit: string,
+    @Query('page') page: string,
+  ) {
+    try {
+      const userId = (req.user as any).sub;
+      return await this.styleService.getFeed(
+        userId,
+        parseInt(limit, 10) || 20,
+        parseInt(page, 10) || 1,
+      );
+    } catch (error) {
+      console.error('Error fetching feed:', error);
+      throw new InternalServerErrorException('Failed to fetch feed');
+    }
+  }
+
   @Post('create')
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Create a new style entry' })

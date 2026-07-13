@@ -30,6 +30,18 @@ export class Style extends Document {
   @Prop({ required: false })
   tags: string[];
 
+  // Colours featured in the look — used for vibe/colour matching.
+  @Prop({ type: [String], default: [] })
+  colors: string[];
+
+  // Body shapes this look flatters (e.g. "hourglass", "rectangle") — body-pillar matching.
+  @Prop({ type: [String], default: [] })
+  flatteringBodyShapes: string[];
+
+  // Skin tones this look complements — body-pillar matching.
+  @Prop({ type: [String], default: [] })
+  suitableSkinTones: string[];
+
   @Prop({ required: false })
   priceRange: string;
 

@@ -6,15 +6,109 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Style } from './schemas/styleContent.schema';
+import { Persona, PersonaDocument } from '../personas/schemas/persona.schema';
 import { CreateStyleDto } from './dtos/createStyle.dto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import { computeMatch } from './matching/style-matching';
+
+export interface StyleFeedResult {
+  /** true when ranked against a persona, false for the no-persona fallback. */
+  personalized: boolean;
+  persona: { id: string; name: string } | null;
+  page: number;
+  limit: number;
+  total: number;
+  items: Array<Record<string, any> & { matchScore: number; matchReasons: string[] }>;
+}
 
 @Injectable()
 export class StyleService {
   constructor(
     @InjectModel(Style.name) private styleModel: Model<Style>,
+    @InjectModel(Persona.name) private personaModel: Model<PersonaDocument>,
     private cloudinaryService: CloudinaryService,
   ) {}
+
+  /**
+   * Persona-driven feed. Ranks every look against the user's active persona
+   * (falling back to their most recent persona), returning each look with a
+   * match score and the human-readable reasons behind it. When the user has no
+   * persona yet, returns recent looks unranked so the feed is never empty.
+   */
+  async getFeed(
+    userId: string,
+    limit = 20,
+    page = 1,
+  ): Promise<StyleFeedResult> {
+    try {
+      const safeLimit = Math.min(Math.max(limit, 1), 50);
+      const safePage = Math.max(page, 1);
+
+      // Active persona first, else the most recently created one.
+      const persona =
+        (await this.personaModel.findOne({ userId, isActive: true }).lean()) ||
+        (await this.personaModel
+          .findOne({ userId })
+          .sort({ createdAt: -1 })
+          .lean());
+
+      const styles = await this.styleModel
+        .find()
+        .populate('owner', 'name username profileImage email')
+        .lean()
+        .exec();
+
+      // No persona → recent looks, unranked, so the feed still has content.
+      if (!persona) {
+        const sorted = styles.sort(
+          (a: any, b: any) =>
+            new Date(b.createdAt as any).getTime() -
+            new Date(a.createdAt as any).getTime(),
+        );
+        const start = (safePage - 1) * safeLimit;
+        return {
+          personalized: false,
+          persona: null,
+          page: safePage,
+          limit: safeLimit,
+          total: sorted.length,
+          items: sorted
+            .slice(start, start + safeLimit)
+            .map((s: any) => ({ ...s, matchScore: null, matchReasons: [] })),
+        };
+      }
+
+      const scored = styles
+        .map((style: any) => {
+          const { score, reasons } = computeMatch(persona as any, style);
+          return { ...style, matchScore: score, matchReasons: reasons };
+        })
+        .sort((a, b) => {
+          if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+          // Tie-break on recency.
+          return (
+            new Date(b.createdAt as any).getTime() -
+            new Date(a.createdAt as any).getTime()
+          );
+        });
+
+      const start = (safePage - 1) * safeLimit;
+      return {
+        personalized: true,
+        persona: {
+          id: (persona as any)._id.toString(),
+          name: (persona as any).personaName,
+        },
+        page: safePage,
+        limit: safeLimit,
+        total: scored.length,
+        items: scored.slice(start, start + safeLimit),
+      };
+    } catch (error) {
+      console.error('Error building style feed:', error);
+      throw new InternalServerErrorException('Failed to build style feed');
+    }
+  }
 
   async getRandomStyles(limit: number): Promise<Style[]> {
     try {
