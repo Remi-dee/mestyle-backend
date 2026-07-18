@@ -1,4 +1,27 @@
-import { computeMatch, MATCH_WEIGHTS } from './style-matching';
+import { computeMatch, MATCH_WEIGHTS, toStringArray } from './style-matching';
+
+describe('toStringArray', () => {
+  it('passes through a clean array', () => {
+    expect(toStringArray(['Owambe', 'Church'])).toEqual(['Owambe', 'Church']);
+  });
+  it('unwraps a JSON string', () => {
+    expect(toStringArray('["Owambe","Church"]')).toEqual(['Owambe', 'Church']);
+  });
+  it('unwraps a single-element array holding a JSON string (Mongoose miscast)', () => {
+    expect(toStringArray(['["Owambe","Church"]'])).toEqual([
+      'Owambe',
+      'Church',
+    ]);
+  });
+  it('wraps a plain non-JSON string', () => {
+    expect(toStringArray('Owambe')).toEqual(['Owambe']);
+  });
+  it('returns [] for empty / null / undefined', () => {
+    expect(toStringArray('')).toEqual([]);
+    expect(toStringArray(null)).toEqual([]);
+    expect(toStringArray(undefined)).toEqual([]);
+  });
+});
 
 describe('computeMatch', () => {
   const persona = {

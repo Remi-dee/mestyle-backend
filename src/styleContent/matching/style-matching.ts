@@ -45,6 +45,43 @@ export interface MatchResult {
   reasons: string[];
 }
 
+/**
+ * Coerce a value into a clean string[]. The creator form sends array fields as
+ * `JSON.stringify(arr)` over multipart, and without a transform pipe Mongoose
+ * stores them malformed (e.g. `['["Owambe"]']` or `'["Owambe"]'`). This unwraps
+ * all those shapes back into `['Owambe']` so matching and display are reliable.
+ */
+export function toStringArray(v: unknown): string[] {
+  if (Array.isArray(v)) {
+    if (
+      v.length === 1 &&
+      typeof v[0] === 'string' &&
+      v[0].trim().startsWith('[')
+    ) {
+      try {
+        const parsed = JSON.parse(v[0]);
+        if (Array.isArray(parsed)) return parsed.map((x) => String(x));
+      } catch {
+        /* fall through */
+      }
+    }
+    return v.map((x) => String(x));
+  }
+  if (typeof v === 'string') {
+    const s = v.trim();
+    if (s.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(s);
+        if (Array.isArray(parsed)) return parsed.map((x) => String(x));
+      } catch {
+        /* fall through */
+      }
+    }
+    return s ? [s] : [];
+  }
+  return [];
+}
+
 const norm = (v?: string): string => (v || '').trim().toLowerCase();
 const normList = (v?: string[]): string[] =>
   (Array.isArray(v) ? v : []).map(norm).filter(Boolean);

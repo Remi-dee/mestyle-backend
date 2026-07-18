@@ -9,7 +9,25 @@ import { Style } from './schemas/styleContent.schema';
 import { Persona, PersonaDocument } from '../personas/schemas/persona.schema';
 import { CreateStyleDto } from './dtos/createStyle.dto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
-import { computeMatch } from './matching/style-matching';
+import { computeMatch, toStringArray } from './matching/style-matching';
+
+// Array-ish fields that arrive JSON-stringified over multipart and must be
+// unwrapped into real string[] for reliable matching and display.
+const ARRAY_FIELDS = [
+  'occasions',
+  'categories',
+  'tags',
+  'colors',
+  'flatteringBodyShapes',
+  'suitableSkinTones',
+] as const;
+
+/** Return a shallow copy of a style with its array fields normalised. */
+function normaliseStyleArrays<T extends Record<string, any>>(style: T): T {
+  const out: Record<string, any> = { ...style };
+  for (const field of ARRAY_FIELDS) out[field] = toStringArray(style[field]);
+  return out as T;
+}
 
 export interface StyleFeedResult {
   /** true when ranked against a persona, false for the no-persona fallback. */
@@ -52,11 +70,12 @@ export class StyleService {
           .sort({ createdAt: -1 })
           .lean());
 
-      const styles = await this.styleModel
+      const rawStyles = await this.styleModel
         .find()
         .populate('owner', 'name username profileImage email')
         .lean()
         .exec();
+      const styles = rawStyles.map((s: any) => normaliseStyleArrays(s));
 
       // No persona → recent looks, unranked, so the feed still has content.
       if (!persona) {
@@ -181,9 +200,11 @@ export class StyleService {
       const { coverImage, additionalImages } =
         await this.cloudinaryService.uploadMultipleImages(files);
 
-      // Create new style with image URLs
+      // Create new style with image URLs. Normalise array fields first: the
+      // creator form sends them JSON-stringified over multipart.
       const newStyle = new this.styleModel({
         ...createStyleDto,
+        ...normaliseStyleArrays(createStyleDto as any),
         owner: userId,
         coverImage: coverImage.url,
         additionalImages: additionalImages.map((img) => img.url),
