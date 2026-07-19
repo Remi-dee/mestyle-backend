@@ -182,8 +182,8 @@ export class StyleService {
         ])
         .exec();
 
-      console.log('Aggregation result:', JSON.stringify(result, null, 2));
-      return result;
+      // Normalise array fields (older rows stored them JSON-stringified).
+      return result.map((s: any) => normaliseStyleArrays(s));
     } catch (error) {
       console.error('Error fetching random styles:', error);
       throw new InternalServerErrorException('Failed to fetch random styles');
