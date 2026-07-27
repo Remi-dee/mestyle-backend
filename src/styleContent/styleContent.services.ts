@@ -129,6 +129,22 @@ export class StyleService {
     }
   }
 
+  /** All looks created by a given user, newest first, arrays normalised. */
+  async getMyStyles(userId: string): Promise<any[]> {
+    try {
+      const styles = await this.styleModel
+        .find({ owner: userId })
+        .populate('owner', 'name username profileImage')
+        .sort({ createdAt: -1 })
+        .lean()
+        .exec();
+      return styles.map((s: any) => normaliseStyleArrays(s));
+    } catch (error) {
+      console.error('Error fetching user styles:', error);
+      throw new InternalServerErrorException('Failed to fetch your styles');
+    }
+  }
+
   async getRandomStyles(limit: number): Promise<Style[]> {
     try {
       const result = await this.styleModel

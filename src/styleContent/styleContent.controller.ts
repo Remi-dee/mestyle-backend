@@ -95,6 +95,19 @@ export class StyleController {
     }
   }
 
+  @Get('mine')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: "Looks created by the current user" })
+  async getMyStyles(@Req() req: Request) {
+    try {
+      const userId = (req.user as any).sub;
+      return await this.styleService.getMyStyles(userId);
+    } catch (error) {
+      console.error('Error fetching user styles:', error);
+      throw new InternalServerErrorException('Failed to fetch your styles');
+    }
+  }
+
   @Get('detail/:id')
   async getStyleById(@Param('id') id: string) {
     try {
