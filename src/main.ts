@@ -2,10 +2,14 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
+import * as cookieParser from 'cookie-parser';
 import { User } from './user/schemas/user.schema';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Parse cookies so auth can read the httpOnly access_token / refresh_token.
+  app.use(cookieParser());
 
   const config = new DocumentBuilder()
     .setTitle('MeStyle API')
