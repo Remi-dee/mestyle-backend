@@ -58,7 +58,6 @@ export class AuthController {
     @Res() res: Response,
     @Next() next,
   ) {
-    console.log(registerDto);
     try {
       const { username, email, password } = registerDto;
       const user = await this.authService.register(username, email, password);

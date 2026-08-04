@@ -43,7 +43,8 @@ export class UserService {
   }
 
   async getUserProfile(userId: string): Promise<User> {
-    const user = await this.userModel.findById(userId).exec();
+    // Exclude the password hash from profile responses.
+    const user = await this.userModel.findById(userId).select('-password').exec();
     if (!user) {
       throw new NotFoundException('User not found');
     }

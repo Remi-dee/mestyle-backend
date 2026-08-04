@@ -10,7 +10,7 @@ import { AuthModule } from '../auth/auth.module';
   imports: [
     MongooseModule.forFeature([{ name: Persona.name, schema: PersonaSchema }]),
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'your_jwt_secret_key',
+      secret: process.env.JWT_ACCESS_SECRET,
       signOptions: { expiresIn: '60m' },
     }),
     AuthModule,

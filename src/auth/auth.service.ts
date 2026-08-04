@@ -20,18 +20,25 @@ export class AuthService {
    * @param email User's email
    * @param password User's password
    */
+  /** Strip the password hash (and any sensitive field) before returning a user. */
+  private sanitizeUser(user: any) {
+    if (!user) return user;
+    const obj = typeof user.toObject === 'function' ? user.toObject() : { ...user };
+    delete obj.password;
+    return obj;
+  }
+
   async register(
     username: string,
     email: string,
     password: string,
   ): Promise<any> {
-    console.log('password hash', password);
     const newUser = await this.userService.createUser(
       username,
       email,
       password,
     );
-    return newUser;
+    return this.sanitizeUser(newUser);
   }
 
   /**
@@ -46,15 +53,7 @@ export class AuthService {
     res: Response,
   ): Promise<{ user: any; accessToken: string }> {
     const user = await this.userService.findByEmail(email);
-    console.log('here is user', password);
-    if (!user || !(await bcrypt.compare(password, user.password))) {
-      console.log(await bcrypt.compare(password, user.password));
-      const isMatch = await bcrypt.compare(
-        password.trim(),
-        user.password.trim(),
-      );
-      console.log('Trimmed Password Comparison:', isMatch);
-
+    if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -73,7 +72,7 @@ export class AuthService {
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
 
-    return { user, accessToken };
+    return { user: this.sanitizeUser(user), accessToken };
   }
 
   /**
@@ -117,10 +116,9 @@ export class AuthService {
         user.username, // Assuming this is the username field in your schema
       );
 
-      return { accessToken, user };
+      return { accessToken, user: this.sanitizeUser(user) };
     } catch (err) {
       throw new UnauthorizedException('Invalid or expired refresh token');
-      console.log(err);
     }
   }
 
@@ -171,12 +169,10 @@ export class AuthService {
         password: null, // Google users don't have a password
       });
     }
-    console.log(user);
     return user;
   }
 
   async googleAuthCallback(user, res: Response) {
-    console.log('Google Profile:', user);
     // Generate JWT access token for the authenticated user
     const accessToken = this.generateAccessToken(
       user.id,
@@ -186,7 +182,6 @@ export class AuthService {
 
     // Set refresh token in cookies
     const refreshToken = this.generateRefreshToken(user.id);
-    console.log('token is', refreshToken);
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
       secure: true,

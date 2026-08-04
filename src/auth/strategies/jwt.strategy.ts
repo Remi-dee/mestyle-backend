@@ -8,7 +8,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: process.env.JWT_SECRET,
+      // Access tokens are signed with JWT_ACCESS_SECRET — verify with the same.
+      secretOrKey: process.env.JWT_ACCESS_SECRET,
     });
   }
 
