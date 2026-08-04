@@ -6,15 +6,144 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Style } from './schemas/styleContent.schema';
+import { Persona, PersonaDocument } from '../personas/schemas/persona.schema';
 import { CreateStyleDto } from './dtos/createStyle.dto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import { computeMatch, toStringArray } from './matching/style-matching';
+
+// Array-ish fields that arrive JSON-stringified over multipart and must be
+// unwrapped into real string[] for reliable matching and display.
+const ARRAY_FIELDS = [
+  'occasions',
+  'categories',
+  'tags',
+  'colors',
+  'flatteringBodyShapes',
+  'suitableSkinTones',
+] as const;
+
+/** Return a shallow copy of a style with its array fields normalised. */
+function normaliseStyleArrays<T extends Record<string, any>>(style: T): T {
+  const out: Record<string, any> = { ...style };
+  for (const field of ARRAY_FIELDS) out[field] = toStringArray(style[field]);
+  return out as T;
+}
+
+export interface StyleFeedResult {
+  /** true when ranked against a persona, false for the no-persona fallback. */
+  personalized: boolean;
+  persona: { id: string; name: string } | null;
+  page: number;
+  limit: number;
+  total: number;
+  items: Array<Record<string, any> & { matchScore: number; matchReasons: string[] }>;
+}
 
 @Injectable()
 export class StyleService {
   constructor(
     @InjectModel(Style.name) private styleModel: Model<Style>,
+    @InjectModel(Persona.name) private personaModel: Model<PersonaDocument>,
     private cloudinaryService: CloudinaryService,
   ) {}
+
+  /**
+   * Persona-driven feed. Ranks every look against the user's active persona
+   * (falling back to their most recent persona), returning each look with a
+   * match score and the human-readable reasons behind it. When the user has no
+   * persona yet, returns recent looks unranked so the feed is never empty.
+   */
+  async getFeed(
+    userId: string,
+    limit = 20,
+    page = 1,
+  ): Promise<StyleFeedResult> {
+    try {
+      const safeLimit = Math.min(Math.max(limit, 1), 50);
+      const safePage = Math.max(page, 1);
+
+      // Active persona first, else the most recently created one.
+      const persona =
+        (await this.personaModel.findOne({ userId, isActive: true }).lean()) ||
+        (await this.personaModel
+          .findOne({ userId })
+          .sort({ createdAt: -1 })
+          .lean());
+
+      const rawStyles = await this.styleModel
+        .find()
+        .populate('owner', 'name username profileImage email')
+        .lean()
+        .exec();
+      const styles = rawStyles.map((s: any) => normaliseStyleArrays(s));
+
+      // No persona → recent looks, unranked, so the feed still has content.
+      if (!persona) {
+        const sorted = styles.sort(
+          (a: any, b: any) =>
+            new Date(b.createdAt as any).getTime() -
+            new Date(a.createdAt as any).getTime(),
+        );
+        const start = (safePage - 1) * safeLimit;
+        return {
+          personalized: false,
+          persona: null,
+          page: safePage,
+          limit: safeLimit,
+          total: sorted.length,
+          items: sorted
+            .slice(start, start + safeLimit)
+            .map((s: any) => ({ ...s, matchScore: null, matchReasons: [] })),
+        };
+      }
+
+      const scored = styles
+        .map((style: any) => {
+          const { score, reasons } = computeMatch(persona as any, style);
+          return { ...style, matchScore: score, matchReasons: reasons };
+        })
+        .sort((a, b) => {
+          if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+          // Tie-break on recency.
+          return (
+            new Date(b.createdAt as any).getTime() -
+            new Date(a.createdAt as any).getTime()
+          );
+        });
+
+      const start = (safePage - 1) * safeLimit;
+      return {
+        personalized: true,
+        persona: {
+          id: (persona as any)._id.toString(),
+          name: (persona as any).personaName,
+        },
+        page: safePage,
+        limit: safeLimit,
+        total: scored.length,
+        items: scored.slice(start, start + safeLimit),
+      };
+    } catch (error) {
+      console.error('Error building style feed:', error);
+      throw new InternalServerErrorException('Failed to build style feed');
+    }
+  }
+
+  /** All looks created by a given user, newest first, arrays normalised. */
+  async getMyStyles(userId: string): Promise<any[]> {
+    try {
+      const styles = await this.styleModel
+        .find({ owner: userId })
+        .populate('owner', 'name username profileImage')
+        .sort({ createdAt: -1 })
+        .lean()
+        .exec();
+      return styles.map((s: any) => normaliseStyleArrays(s));
+    } catch (error) {
+      console.error('Error fetching user styles:', error);
+      throw new InternalServerErrorException('Failed to fetch your styles');
+    }
+  }
 
   async getRandomStyles(limit: number): Promise<Style[]> {
     try {
@@ -69,8 +198,8 @@ export class StyleService {
         ])
         .exec();
 
-      console.log('Aggregation result:', JSON.stringify(result, null, 2));
-      return result;
+      // Normalise array fields (older rows stored them JSON-stringified).
+      return result.map((s: any) => normaliseStyleArrays(s));
     } catch (error) {
       console.error('Error fetching random styles:', error);
       throw new InternalServerErrorException('Failed to fetch random styles');
@@ -87,9 +216,11 @@ export class StyleService {
       const { coverImage, additionalImages } =
         await this.cloudinaryService.uploadMultipleImages(files);
 
-      // Create new style with image URLs
+      // Create new style with image URLs. Normalise array fields first: the
+      // creator form sends them JSON-stringified over multipart.
       const newStyle = new this.styleModel({
         ...createStyleDto,
+        ...normaliseStyleArrays(createStyleDto as any),
         owner: userId,
         coverImage: coverImage.url,
         additionalImages: additionalImages.map((img) => img.url),

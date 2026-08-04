@@ -16,7 +16,6 @@ export class JwtAuthGuard implements CanActivate {
     const token = this.extractToken(request);
 
     if (!token) {
-      console.error('No token provided');
       throw new ForbiddenException('Access Denied: Token missing');
     }
 
@@ -24,21 +23,20 @@ export class JwtAuthGuard implements CanActivate {
       const payload = this.jwtService.verify(token, {
         secret: process.env.JWT_ACCESS_SECRET,
       });
-      console.log('JWT Payload:', payload); // Log payload for debugging
       request['user'] = payload; // Attach user object to request
       return true;
     } catch (error) {
-      console.error('Token verification failed:', error.message);
       throw new ForbiddenException('Access Denied: Invalid token');
     }
   }
 
   private extractToken(request: Request): string | null {
+    // Prefer the httpOnly access_token cookie; fall back to Bearer header.
+    const cookieToken = (request as any).cookies?.['access_token'];
+    if (cookieToken) return cookieToken;
+
     const authHeader = request.headers['authorization'];
-    if (!authHeader) {
-      console.error('Authorization header missing');
-      return null;
-    }
+    if (!authHeader) return null;
     return authHeader.split(' ')[1] ?? null;
   }
 }

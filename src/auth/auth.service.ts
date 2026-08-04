@@ -20,18 +20,58 @@ export class AuthService {
    * @param email User's email
    * @param password User's password
    */
+  /** Strip the password hash (and any sensitive field) before returning a user. */
+  private sanitizeUser(user: any) {
+    if (!user) return user;
+    const obj = typeof user.toObject === 'function' ? user.toObject() : { ...user };
+    delete obj.password;
+    return obj;
+  }
+
+  private static ACCESS_MS = 15 * 60 * 1000; // 15 minutes
+  private static REFRESH_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+  private cookieOpts(maxAge: number, httpOnly = true) {
+    return {
+      httpOnly,
+      // secure requires HTTPS; keep off for local http dev, on in production.
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax' as const,
+      maxAge,
+    };
+  }
+
+  /** Set the auth cookies: httpOnly access (+refresh), plus a readable flag. */
+  private setAuthCookies(res: Response, accessToken: string, refreshToken?: string) {
+    res.cookie('access_token', accessToken, this.cookieOpts(AuthService.ACCESS_MS));
+    // Non-httpOnly, no token value — lets the client know it's signed in (for routing).
+    res.cookie('mestyle_authed', '1', this.cookieOpts(AuthService.ACCESS_MS, false));
+    if (refreshToken) {
+      res.cookie('refresh_token', refreshToken, this.cookieOpts(AuthService.REFRESH_MS));
+    }
+  }
+
+  private clearAuthCookies(res: Response) {
+    const base = {
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax' as const,
+    };
+    res.clearCookie('access_token', { ...base, httpOnly: true });
+    res.clearCookie('refresh_token', { ...base, httpOnly: true });
+    res.clearCookie('mestyle_authed', { ...base, httpOnly: false });
+  }
+
   async register(
     username: string,
     email: string,
     password: string,
   ): Promise<any> {
-    console.log('password hash', password);
     const newUser = await this.userService.createUser(
       username,
       email,
       password,
     );
-    return newUser;
+    return this.sanitizeUser(newUser);
   }
 
   /**
@@ -46,15 +86,7 @@ export class AuthService {
     res: Response,
   ): Promise<{ user: any; accessToken: string }> {
     const user = await this.userService.findByEmail(email);
-    console.log('here is user', password);
-    if (!user || !(await bcrypt.compare(password, user.password))) {
-      console.log(await bcrypt.compare(password, user.password));
-      const isMatch = await bcrypt.compare(
-        password.trim(),
-        user.password.trim(),
-      );
-      console.log('Trimmed Password Comparison:', isMatch);
-
+    if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -65,15 +97,10 @@ export class AuthService {
     );
     const refreshToken = this.generateRefreshToken(user._id.toString());
 
-    // Store refresh token in a secure, httpOnly cookie
-    res.cookie('refresh_token', refreshToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
+    // Access + refresh in httpOnly cookies; access is no longer exposed to JS.
+    this.setAuthCookies(res, accessToken, refreshToken);
 
-    return { user, accessToken };
+    return { user: this.sanitizeUser(user), accessToken };
   }
 
   /**
@@ -81,11 +108,7 @@ export class AuthService {
    * @param res Express response to clear refresh token cookie
    */
   async logout(res: Response): Promise<void> {
-    res.clearCookie('refresh_token', {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-    });
+    this.clearAuthCookies(res);
   }
 
   /**
@@ -95,6 +118,7 @@ export class AuthService {
    */
   async refreshAccessToken(
     refreshToken: string,
+    res: Response,
   ): Promise<{ user: any; accessToken: string }> {
     if (!refreshToken)
       throw new UnauthorizedException('Refresh token is missing');
@@ -114,13 +138,15 @@ export class AuthService {
       const accessToken = this.generateAccessToken(
         user._id.toString(),
         user.email,
-        user.username, // Assuming this is the username field in your schema
+        user.username,
       );
 
-      return { accessToken, user };
+      // Refresh the httpOnly access cookie.
+      this.setAuthCookies(res, accessToken);
+
+      return { accessToken, user: this.sanitizeUser(user) };
     } catch (err) {
       throw new UnauthorizedException('Invalid or expired refresh token');
-      console.log(err);
     }
   }
 
@@ -171,28 +197,19 @@ export class AuthService {
         password: null, // Google users don't have a password
       });
     }
-    console.log(user);
     return user;
   }
 
   async googleAuthCallback(user, res: Response) {
-    console.log('Google Profile:', user);
-    // Generate JWT access token for the authenticated user
     const accessToken = this.generateAccessToken(
       user.id,
       user.email,
       user.displayName,
     );
-
-    // Set refresh token in cookies
     const refreshToken = this.generateRefreshToken(user.id);
-    console.log('token is', refreshToken);
-    res.cookie('refresh_token', refreshToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
+
+    // Set httpOnly cookies (so we don't leak the token in the redirect URL).
+    this.setAuthCookies(res, accessToken, refreshToken);
 
     return accessToken;
   }

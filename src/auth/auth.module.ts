@@ -17,8 +17,8 @@ import googleOauthConfig from './config/google-oauth.config';
     UserModule,
     PassportModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'your_jwt_secret_key', // Use environment variable
-      signOptions: { expiresIn: '60m' }, // Token expiry
+      secret: process.env.JWT_ACCESS_SECRET,
+      signOptions: { expiresIn: '60m' },
     }),
 
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),

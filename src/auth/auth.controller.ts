@@ -58,7 +58,6 @@ export class AuthController {
     @Res() res: Response,
     @Next() next,
   ) {
-    console.log(registerDto);
     try {
       const { username, email, password } = registerDto;
       const user = await this.authService.register(username, email, password);
@@ -151,10 +150,15 @@ export class AuthController {
       },
     },
   })
-  async refresh(@Req() req: Request) {
-    const refreshToken = req.cookies['refresh_token'];
-    const { accessToken } =
-      await this.authService.refreshAccessToken(refreshToken);
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const refreshToken = req.cookies?.['refresh_token'];
+    const { accessToken } = await this.authService.refreshAccessToken(
+      refreshToken,
+      res,
+    );
     return {
       message: 'Access token refreshed successfully',
       status: 'success',
@@ -197,8 +201,8 @@ export class AuthController {
     const user = req.user;
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
 
-    const accessToken = await this.authService.googleAuthCallback(user, res);
-    const redirectUrl = `${frontendUrl}/?view=signin&token=${accessToken}`;
-    res.redirect(redirectUrl);
+    // Cookies are set inside googleAuthCallback; don't leak the token in the URL.
+    await this.authService.googleAuthCallback(user, res);
+    res.redirect(`${frontendUrl}/dashboard`);
   }
 }
