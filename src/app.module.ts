@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { UserController } from './user/user.controller';
@@ -18,18 +20,20 @@ import { PersonasModule } from './personas/personas.module';
       isGlobal: true, // Makes the configuration available globally
       envFilePath: '.env', // Path to the .env file
     }),
+    // Global rate limit: 120 requests / minute per IP (auth routes are stricter).
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     MongooseModule.forRoot(process.env.MONGODB_URI),
     UserModule,
     AuthModule,
     StyleModule,
     PersonasModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'your_jwt_secret_key', // Use environment variable
-      signOptions: { expiresIn: '60m' }, // Token expiry
+      secret: process.env.JWT_ACCESS_SECRET,
+      signOptions: { expiresIn: '60m' },
     }),
   ],
 
   controllers: [AppController, UserController],
-  providers: [AppService],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

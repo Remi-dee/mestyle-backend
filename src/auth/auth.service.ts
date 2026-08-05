@@ -36,7 +36,10 @@ export class AuthService {
       httpOnly,
       // secure requires HTTPS; keep off for local http dev, on in production.
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
+      // 'lax' for same-site local/prod; set COOKIE_SAMESITE=none when the API
+      // and app are on different domains in prod (requires secure=true).
+      sameSite:
+        (process.env.COOKIE_SAMESITE as 'lax' | 'strict' | 'none') || 'lax',
       maxAge,
     };
   }
