@@ -11,6 +11,7 @@ import {
   Get,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { Response, Request } from 'express';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -33,6 +34,7 @@ export class AuthController {
    * @param res Express response object to set the refresh token
    */
   @Post('register')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } }) // 5 signups/min per IP
   @ApiOperation({
     summary: 'Register a new user with username, email, and password',
   })
@@ -85,6 +87,7 @@ export class AuthController {
    * @param res Express response object to set the refresh token
    */
   @Post('login')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } }) // 10 login attempts/min per IP
   @ApiOperation({ summary: 'Login with email and password' })
   @ApiBody({ type: User })
   @ApiResponse({
