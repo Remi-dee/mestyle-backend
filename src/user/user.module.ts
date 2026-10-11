@@ -10,9 +10,12 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    // Access tokens are signed/verified with JWT_ACCESS_SECRET. No insecure
+    // fallback: if the env var is unset the module has no secret and tokens
+    // fail to verify, rather than silently trusting a public string.
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'your_jwt_secret_key', // Use environment variable
-      signOptions: { expiresIn: '60m' }, // Token expiry
+      secret: process.env.JWT_ACCESS_SECRET,
+      signOptions: { expiresIn: '15m' },
     }),
   ],
 

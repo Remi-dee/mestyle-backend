@@ -55,9 +55,13 @@ export class AuthService {
   }
 
   private clearAuthCookies(res: Response) {
+    // Must match the attributes the cookies were SET with (see cookieOpts),
+    // or the browser won't clear them — logout would silently leave them in
+    // place when the API and app are on different domains (sameSite=none).
     const base = {
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
+      sameSite:
+        (process.env.COOKIE_SAMESITE as 'lax' | 'strict' | 'none') || 'lax',
     };
     res.clearCookie('access_token', { ...base, httpOnly: true });
     res.clearCookie('refresh_token', { ...base, httpOnly: true });
