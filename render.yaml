@@ -1,0 +1,60 @@
+# Render Blueprint for the Mestyle backend (NestJS + MongoDB Atlas).
+#
+# To deploy: in Render → New + → Blueprint → connect this repo (branch: main).
+# Render reads this file, creates the service, and prompts you for the
+# `sync: false` secrets below (set them from your backend .env values).
+#
+# NOTE on the dual lockfile: this repo has both yarn.lock and package-lock.json.
+# The build below forces yarn so Render doesn't guess. Consider deleting
+# package-lock.json later to remove the ambiguity.
+
+services:
+  - type: web
+    name: mestyle-backend
+    runtime: node
+    plan: free            # free sleeps after ~15 min idle (slow first request).
+                          # Upgrade to "starter" (~$7/mo) once you demo to real users.
+    branch: main
+    # IMPORTANT: set this to the SAME region as your MongoDB Atlas cluster.
+    # Your Atlas dashboard shows it (e.g. "AWS / N. Virginia (us-east-1)").
+    # Co-locating the backend with the DB avoids the cross-region latency tax
+    # that hurt Lagos Life after its migration. Change if your cluster differs.
+    region: virginia
+    buildCommand: yarn install --frozen-lockfile && yarn build
+    startCommand: node dist/main
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      # --- non-secret config (safe to keep here) ---
+      - key: NODE_ENV
+        value: production
+      - key: COOKIE_SAMESITE
+        value: none          # API and app are on different domains in prod
+      - key: CORS_ORIGINS
+        value: https://mestyle.ng,https://www.mestyle.ng
+      - key: FRONTEND_URL
+        value: https://www.mestyle.ng
+      # --- secrets: set each in the Render dashboard; never commit real values ---
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_NOTIFICATION_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_SECRET
+        sync: false
+      # Set AFTER the first deploy, once you know the Render URL:
+      #   https://<your-service>.onrender.com/auth/google/callback
+      # and add that same URL to the Google Cloud console authorized redirects.
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
