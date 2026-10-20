@@ -27,9 +27,6 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     done: VerifyCallback,
   ) {
     const { emails, photos } = profile;
-    console.log('Access Token:', accessToken);
-    console.log('Refresh Token:', refreshToken);
-    console.log('Profile Object:', profile);
     const user = await this.authService.validateGoogleUser({
       email: emails[0].value,
       avatarUrl: photos[0].value,

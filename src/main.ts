@@ -17,10 +17,13 @@ async function bootstrap() {
     .setVersion('1.0')
     .build();
 
-  const document = SwaggerModule.createDocument(app, config, {
-    extraModels: [User], // Add your models explicitly if needed
-  });
-  SwaggerModule.setup('api/docs', app, document);
+  // Expose Swagger only outside production so the API surface isn't public in prod.
+  if (process.env.NODE_ENV !== 'production') {
+    const document = SwaggerModule.createDocument(app, config, {
+      extraModels: [User], // Add your models explicitly if needed
+    });
+    SwaggerModule.setup('api/docs', app, document);
+  }
   app.useGlobalPipes(new ValidationPipe());
 
   // Allowed origins come from env (comma-separated) so prod domains work;
@@ -41,6 +44,8 @@ async function bootstrap() {
     credentials: true,
   });
 
-  app.listen(4000, () => console.log(`Server started on port 4000`));
+  // Hosts (Render, Railway, Fly, etc.) inject PORT; fall back to 4000 locally.
+  const port = process.env.PORT ?? 4000;
+  app.listen(port, () => console.log(`Server started on port ${port}`));
 }
 bootstrap();
