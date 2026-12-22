@@ -52,6 +52,29 @@ export class UserService {
   }
 
   /**
+   * Update the fields a user is allowed to change on their own profile.
+   * Only whitelisted fields are applied — never email/password/username.
+   */
+  async updateProfile(
+    userId: string,
+    updates: { avatarSeed?: string },
+  ): Promise<User> {
+    const whitelisted: { avatarSeed?: string } = {};
+    if (typeof updates.avatarSeed === 'string') {
+      whitelisted.avatarSeed = updates.avatarSeed;
+    }
+
+    const user = await this.userModel
+      .findByIdAndUpdate(userId, whitelisted, { new: true })
+      .select('-password')
+      .exec();
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return user;
+  }
+
+  /**
    * Find a user by email
    * @param email User's email
    */

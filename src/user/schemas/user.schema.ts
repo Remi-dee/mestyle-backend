@@ -16,6 +16,11 @@ export class User extends Document {
   @Prop({ default: '' })
   profileImage: string;
 
+  // Stable seed for the user's generated (anonymous) avatar. Empty = fall back
+  // to username/email so every user still gets a deterministic face.
+  @Prop({ default: '' })
+  avatarSeed: string;
+
   @Prop({ default: '' })
   bio: string;
 

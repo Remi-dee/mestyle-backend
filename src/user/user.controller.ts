@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Controller('user')
 export class UserController {
@@ -46,6 +47,16 @@ export class UserController {
   async getCurrentUserProfile(@Req() req: Request) {
     const userId = req['user'].sub;
     return this.userService.getUserProfile(userId);
+  }
+
+  @Patch('profile')
+  @UseGuards(JwtAuthGuard)
+  async updateCurrentUserProfile(
+    @Req() req: Request,
+    @Body() dto: UpdateProfileDto,
+  ) {
+    const userId = req['user'].sub;
+    return this.userService.updateProfile(userId, dto);
   }
 
   // @Get(':id')
