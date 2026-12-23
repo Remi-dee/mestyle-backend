@@ -45,6 +45,29 @@ export class Style extends Document {
   @Prop({ required: false })
   priceRange: string;
 
+  // Numeric price for commerce (NGN by default). priceRange stays for the
+  // older free-text display; `price` powers cart totals and checkout.
+  @Prop({ required: false })
+  price: number;
+
+  @Prop({ default: 'NGN' })
+  currency: string;
+
+  // 'ready-to-wear' items are cart-buyable; 'made-to-order' route through the
+  // "order / contact seller" flow. Defaults per the owner's sellerType at seed.
+  @Prop({
+    default: 'ready-to-wear',
+    enum: ['ready-to-wear', 'made-to-order'],
+  })
+  fulfilment: string;
+
+  // Optional size options shown on the product detail page.
+  @Prop({ type: [String], default: [] })
+  sizes: string[];
+
+  @Prop({ default: true })
+  inStock: boolean;
+
   @Prop({ required: true })
   coverImage: string;
 
