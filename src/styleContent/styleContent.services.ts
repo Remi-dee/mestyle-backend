@@ -72,7 +72,7 @@ export class StyleService {
 
       const rawStyles = await this.styleModel
         .find()
-        .populate('owner', 'name username profileImage email avatarSeed')
+        .populate('owner', 'name username profileImage email avatarSeed sellerType businessName location')
         .lean()
         .exec();
       const styles = rawStyles.map((s: any) => normaliseStyleArrays(s));
@@ -134,7 +134,7 @@ export class StyleService {
     try {
       const styles = await this.styleModel
         .find({ owner: userId })
-        .populate('owner', 'name username profileImage avatarSeed')
+        .populate('owner', 'name username profileImage avatarSeed sellerType businessName location')
         .sort({ createdAt: -1 })
         .lean()
         .exec();
@@ -183,6 +183,11 @@ export class StyleService {
               categories: 1,
               tags: 1,
               priceRange: 1,
+              price: 1,
+              currency: 1,
+              fulfilment: 1,
+              sizes: 1,
+              inStock: 1,
               createdAt: 1,
               updatedAt: 1,
               imageMetadata: 1,
@@ -193,6 +198,9 @@ export class StyleService {
                 profileImage: '$owner.profileImage',
                 email: '$owner.email',
                 avatarSeed: '$owner.avatarSeed',
+                sellerType: '$owner.sellerType',
+                businessName: '$owner.businessName',
+                location: '$owner.location',
               },
             },
           },
@@ -263,7 +271,7 @@ export class StyleService {
     try {
       const style = await this.styleModel
         .findById(id)
-        .populate('owner', 'name username profileImage avatarSeed')
+        .populate('owner', 'name username profileImage avatarSeed sellerType businessName location')
         .exec();
       if (!style) {
         throw new NotFoundException('Style not found');
