@@ -7,12 +7,14 @@ import { CloudinaryModule } from 'src/cloudinary/cloudinary.module';
 import { AuthModule } from 'src/auth/auth.module';
 import { JwtModule } from '@nestjs/jwt';
 import { Persona, PersonaSchema } from 'src/personas/schemas/persona.schema';
+import { User, UserSchema } from 'src/user/schemas/user.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Style.name, schema: StyleSchema },
       { name: Persona.name, schema: PersonaSchema },
+      { name: User.name, schema: UserSchema },
     ]),
     CloudinaryModule,
     AuthModule,
