@@ -1,4 +1,6 @@
 import {
+  ForbiddenException,
+  HttpException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -306,11 +308,16 @@ export class StyleService {
     }
   }
 
-  async deleteStyle(id: string): Promise<void> {
+  async deleteStyle(id: string, userId: string): Promise<void> {
     try {
       const style = await this.styleModel.findById(id).exec();
       if (!style) {
         throw new NotFoundException('Style not found');
+      }
+
+      // Only the owner may delete their own look.
+      if (String(style.owner) !== String(userId)) {
+        throw new ForbiddenException('You can only delete your own looks');
       }
 
       // Delete images from Cloudinary
@@ -330,6 +337,8 @@ export class StyleService {
       // Delete style from database
       await this.styleModel.findByIdAndDelete(id).exec();
     } catch (error) {
+      // Preserve intended 404/403 responses; only wrap unexpected failures.
+      if (error instanceof HttpException) throw error;
       console.error('Error deleting style:', error);
       throw new InternalServerErrorException('Failed to delete style');
     }

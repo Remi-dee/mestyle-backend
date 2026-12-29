@@ -125,14 +125,11 @@ export class StyleController {
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete a style entry' })
-  async deleteStyle(@Param('id') id: string) {
-    try {
-      await this.styleService.deleteStyle(id);
-      return { message: 'Style deleted successfully' };
-    } catch (error) {
-      console.error('Error deleting style:', error);
-      throw new InternalServerErrorException('Failed to delete style');
-    }
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Delete one of your own style entries' })
+  async deleteStyle(@Param('id') id: string, @Req() req: Request) {
+    const userId = (req.user as any).sub;
+    await this.styleService.deleteStyle(id, userId);
+    return { message: 'Style deleted successfully' };
   }
 }
