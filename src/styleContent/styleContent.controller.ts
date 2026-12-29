@@ -118,6 +118,12 @@ export class StyleController {
     }
   }
 
+  @Get('seller/:username')
+  @ApiOperation({ summary: "A seller's public storefront + their looks" })
+  async getSeller(@Param('username') username: string) {
+    return await this.styleService.getSellerStorefront(username);
+  }
+
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a style entry' })
   async deleteStyle(@Param('id') id: string) {

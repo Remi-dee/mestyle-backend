@@ -7,6 +7,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Style } from './schemas/styleContent.schema';
 import { Persona, PersonaDocument } from '../personas/schemas/persona.schema';
+import { User } from '../user/schemas/user.schema';
 import { CreateStyleDto } from './dtos/createStyle.dto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { computeMatch, toStringArray } from './matching/style-matching';
@@ -44,8 +45,30 @@ export class StyleService {
   constructor(
     @InjectModel(Style.name) private styleModel: Model<Style>,
     @InjectModel(Persona.name) private personaModel: Model<PersonaDocument>,
+    @InjectModel(User.name) private userModel: Model<User>,
     private cloudinaryService: CloudinaryService,
   ) {}
+
+  /**
+   * Public storefront: a seller's public profile plus the looks they've posted,
+   * newest first. Powers the /seller/[username] page.
+   */
+  async getSellerStorefront(username: string) {
+    const seller = await this.userModel
+      .findOne({ username })
+      .select('username businessName location sellerType avatarSeed bio')
+      .lean();
+    if (!seller) {
+      throw new NotFoundException('Seller not found');
+    }
+    const rawItems = await this.styleModel
+      .find({ owner: (seller as any)._id })
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+    const items = rawItems.map((s: any) => normaliseStyleArrays(s));
+    return { seller, items };
+  }
 
   /**
    * Persona-driven feed. Ranks every look against the user's active persona
